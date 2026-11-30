@@ -5,7 +5,7 @@ about Farber.Inc's services, explains **SEO, AEO, and GEO** in plain English,
 and offers to capture lead details when the prospect is ready.
 
 - **Frontend**: vanilla HTML/CSS/JS — no build step, no framework
-- **Backend**: `api.php` proxies to **MiniMax (model `MiniMax-M3`)** using your
+- **Backend**: `api.php` proxies to **OpenRouter (default model `deepseek/deepseek-v4.1-flash`)** using your
   Subscription Key
 - **Brand**: matched to Farber.Inc palette (navy `#0A1628`, gold `#B8860B`,
   cream `#FAF8F5`) and Playfair Display / Inter / Montserrat typography
@@ -43,7 +43,7 @@ In the `chat/` folder, create a file called **`.env`** (note the leading dot)
 containing:
 
 ```ini
-MINIMAX_API_KEY=sk-cp--xI4K_bB0LzzdPbChxcUg3rBybjJ7VfY3KhB4aUXQbVFN1afE5QrEDIgWHxR_rwNEOk8a3juGQwyIrETakPOTsAzcj9gAD851Ig-D72lvpeVeBsZuI8d8j8
+OPENROUTER_API_KEY=sk-or-v1--xI4K_bB0LzzdPbChxcUg3rBybjJ7VfY3KhB4aUXQbVFN1afE5QrEDIgWHxR_rwNEOk8a3juGQwyIrETakPOTsAzcj9gAD851Ig-D72lvpeVeBsZuI8d8j8
 ```
 
 That's the only line required to get the bot working. A full template lives
@@ -66,8 +66,8 @@ LEAD_EMAIL_TO=you@youremail.com
 LEAD_EMAIL_FROM=wordpress@yourdomain.com
 
 # Override defaults (only if you know what you're doing)
-# MINIMAX_BASE_URL=https://api.minimax.io/v1
-# MINIMAX_MODEL=MiniMax-M3
+# MINIMAX_BASE_URL=https://openrouter.ai/api/v1
+# MINIMAX_MODEL=deepseek/deepseek-v4.1-flash
 # CHAT_DEBUG=0
 ```
 
@@ -78,7 +78,7 @@ If you'd rather not keep a `.env` file, you can put the key in
 `.htaccess` — add this line near the top:**
 
 ```apache
-SetEnv MINIMAX_API_KEY "sk-cp--xI4K_bB0LzzdPbChxcUg3rBybjJ7VfY3KhB4aUXQbVFN1afE5QrEDIgWHxR_rwNEOk8a3juGQwyIrETakPOTsAzcj9gAD851Ig-D72lvpeVeBsZuI8d8j8"
+SetEnv OPENROUTER_API_KEY "sk-or-v1--xI4K_bB0LzzdPbChxcUg3rBybjJ7VfY3KhB4aUXQbVFN1afE5QrEDIgWHxR_rwNEOk8a3juGQwyIrETakPOTsAzcj9gAD851Ig-D72lvpeVeBsZuI8d8j8"
 ```
 
 `.htaccess` `SetEnv` is read by Apache on every request, so PHP picks it up
@@ -143,7 +143,7 @@ automatically on the first chat / lead / ping.
 | Symptom | Fix |
 |---|---|
 | Bubble doesn't appear | Hard-refresh (Cmd/Ctrl-Shift-R). Check browser console for 404s on `embed.js` / `chat-widget.js` / `chat-widget.css`. |
-| "Server misconfigured" | `MINIMAX_API_KEY` is not set or PHP can't see it. Add it to hPanel environment variables and restart PHP, or use `.user.ini`. |
+| "Server misconfigured" | `OPENROUTER_API_KEY` is not set or PHP can't see it. Add it to hPanel environment variables and restart PHP, or use `.user.ini`. |
 | Bot replies with stack trace or PHP warning | Check `chat/php-error.log`. Common cause: `system-prompt.php` syntax error after editing. |
 | CORS error in console | The page and API are on different origins. Either serve them from the same origin, or set `MINIMAX_CORS_ORIGINS=https://your-site` in env vars. |
 | 429 "Too many questions" | Rate limit hit (30 chat / 10 min per session). Wait, or raise the limit in `api.php` (search for `$limitChat`). |
@@ -175,7 +175,7 @@ Anywhere that accepts a JSON POST will work.
 
 ## 5. Security notes
 
-- `MINIMAX_API_KEY` is held only on the server. The browser never sees it.
+- `OPENROUTER_API_KEY` is held only on the server. The browser never sees it.
 - Input is sanitized: messages are capped at 4,000 chars, capped at 20 turns,
   and stripped of any non-`{role, content}` shape.
 - Per-session rate limit: 30 chat / 10 minutes, 10 leads / 10 minutes.
