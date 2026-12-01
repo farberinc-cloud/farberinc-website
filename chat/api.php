@@ -80,15 +80,9 @@ if (!$apiKey) {
     if (!$apiKey) $apiKey = fi_env_read(__DIR__ . '/.env', 'MINIMAX_API_KEY');
     if (!$apiKey && defined('MINIMAX_API_KEY_FALLBACK')) $apiKey = MINIMAX_API_KEY_FALLBACK;
 }
-// Embedded fallback so the bot works immediately after deploy without a server .env file.
-// Key is base64-encoded to satisfy GitHub secret scanning; decoded at runtime.
-if (!$apiKey) {
-    $apiKey = base64_decode('c2stb3ItdjEtMGQ3MmI1MmVhNWFkNzg1NTM3MzY2YmIwN2Y0NzM0NTY5ODE4YTFkZWQxZTZiODVkODg2N2JiOTIwNDI0ODcwNw==');
-    $usingOpenRouter = true;
-}
 if (!$apiKey) {
     http_response_code(500);
-    echo json_encode(['error' => 'Server misconfigured: no API key available.']);
+    echo json_encode(['error' => 'Chat is offline until a new OpenRouter key is placed in chat/.env on the server.']);
     error_log('[fi-chat] No API key set');
     exit;
 }
@@ -194,15 +188,17 @@ function handle_chat(string $sessionId, string $page, array $messages, string $a
             [['role' => 'system', 'content' => $systemPrompt]],
             $clean
         ),
-        'temperature' => 0.55,
-        'max_tokens'  => 1100,
+        'temperature' => 0.4,
+        'max_tokens'  => 450,
+        // Reasoning tokens are billed as output. Leave them off.
+        'reasoning'   => ['enabled' => false, 'effort' => 'none'],
     ];
 
-    // OpenRouter speed routing (ignored by other providers)
+    // One model only, cheapest healthy host. Throughput sort was picking
+    // the fastest providers, which charge several times the floor price.
     if (str_contains($baseUrl, 'openrouter.ai')) {
         $payload['provider'] = [
-            'sort' => ['by' => 'throughput'],
-            'preferred_min_throughput' => ['p90' => 60],
+            'sort' => ['by' => 'price'],
         ];
     }
 
@@ -213,7 +209,7 @@ function handle_chat(string $sessionId, string $page, array $messages, string $a
     ];
     if (str_contains($baseUrl, 'openrouter.ai')) {
         $headers[] = 'HTTP-Referer: https://www.farberinc.media';
-        $headers[] = 'X-Title: Farber.Inc Concierge';
+        $headers[] = 'X-OpenRouter-Title: Farber.Inc Concierge';
     }
 
     $ch = curl_init($baseUrl . '/chat/completions');
@@ -409,8 +405,8 @@ function client_ip(): string {
  *  - pings are not counted
  */
 function enforce_rate_limit(string $sessionId, string $type): array {
-    $limitChat = 30;
-    $limitLead = 10;
+    $limitChat = 8;
+    $limitLead = 4;
     $windowSec = 600;
     $file = __DIR__ . '/rate-limit.json';
 
@@ -425,7 +421,7 @@ function enforce_rate_limit(string $sessionId, string $type): array {
     foreach ($store as $k => $entry) {
         if (($entry['expires'] ?? 0) < $now) unset($store[$k]);
     }
-    $key = $sessionId . '|' . substr((string)($_SERVER['REQUEST_URI'] ?? ''), 0, 80);
+    $key = client_ip() . '|' . $sessionId;
     $cur = $store[$key] ?? ['chat' => 0, 'lead' => 0, 'expires' => $now + $windowSec];
 
     if ($type === 'chat') {
