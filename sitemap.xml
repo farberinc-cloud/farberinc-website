@@ -17,7 +17,13 @@
   </url>
 
   <!-- BLOG POSTS (chronological, newest first) -->
-  <url>
+    <url>
+    <loc>https://www.farberinc.media/pages/blog/how-operators-decide-which-ai-platforms-to-optimize-first.html</loc>
+    <lastmod>2027-01-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+<url>
     <loc>https://www.farberinc.media/pages/blog/what-to-stop-paying-for-in-ai-marketing.html</loc>
     <lastmod>2026-11-18</lastmod>
     <changefreq>monthly</changefreq>
